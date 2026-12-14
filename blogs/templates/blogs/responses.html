@@ -1,0 +1,36 @@
+<section class="discussion" aria-label="文章互动">
+  <div id="reactions">
+    {% if user.is_authenticated %}
+      <form method="post" action="{% url 'like' post.pk %}">{% csrf_token %}
+        <button class="reaction" name="state" value="{% if liked %}off{% else %}on{% endif %}" aria-pressed="{{ liked|yesno:'true,false' }}">{% if liked %}已赞{% else %}点赞{% endif %} · {{ post.liked_by.count }}</button>
+      </form>
+      <form method="post" action="{% url 'save' post.pk %}">{% csrf_token %}
+        <button class="reaction" name="state" value="{% if saved %}off{% else %}on{% endif %}" aria-pressed="{{ saved|yesno:'true,false' }}">{% if saved %}已收藏{% else %}收藏{% endif %}</button>
+      </form>
+    {% else %}
+      <span>{{ post.liked_by.count }} 人点赞</span>
+      <a class="reset" href="{% url 'login' %}?next={{ request.path }}%23reactions">登录后点赞、收藏或评论</a>
+    {% endif %}
+  </div>
+  <h2 id="comments">评论 · {{ comments|length }}</h2>
+  {% if user.is_authenticated %}
+    <form class="comment-form" method="post" action="{% url 'comment' post.pk %}">{% csrf_token %}
+      <input name="parent" type="hidden" value="">
+      <div class="reply-target" hidden><span></span><button class="quiet" type="button">取消回复</button></div>
+      {{ comment_form.text }}<button class="button">发表评论</button>
+    </form>
+  {% endif %}
+  {% for item in comments %}
+    <div id="comment-{{ item.pk }}" class="comment depth-{{ item.depth }}">
+      <div><strong>{{ item.author.username }}</strong>
+        {% if item.responding_to %}<span>回复 {{ item.responding_to }}</span>{% endif %}
+        <time>{{ item.created|date:"Y.m.d H:i" }}</time>
+        {% if item.author == user or post.owner == user %}
+          <form method="post" action="{% url 'delete_comment' post.pk item.pk %}">{% csrf_token %}<button class="quiet">删除评论</button></form>
+        {% endif %}
+      </div>
+      <p>{{ item.text|linebreaksbr }}</p>
+      {% if user.is_authenticated %}<button class="quiet reply" data-parent="{{ item.pk }}" data-name="{{ item.author.username }}">回复</button>{% endif %}
+    </div>
+  {% empty %}<p class="quiet">还没有评论。</p>{% endfor %}
+</section>

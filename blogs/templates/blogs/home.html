@@ -1,0 +1,30 @@
+{% extends 'blogs/base.html' %}
+{% block content %}
+<section class="hero">
+  <div class="breeze" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="intro">
+    <h1>你好，我是{{ site.name }}<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="12" fill="#ffcf45"/><path d="M28 2v6m0 40v6M2 28h6m40 0h6M9 9l5 5m28 28 5 5M9 47l5-5m28-28 5-5" stroke="#edb529" stroke-width="4" stroke-linecap="round"/></svg></h1>
+    <p>深圳大学 · 人工智能专业<br><span class="typed">{{ site.intro }}</span></p>
+    {% if site.github %}<div class="contact-links"><a href="{{ site.github }}" target="_blank" rel="noopener">GitHub ↗</a></div>{% endif %}
+  </div>
+</section>
+<section class="feed">
+  <h2><svg aria-hidden="true" viewBox="0 0 48 48"><path fill="#6c9443" d="M25 21Q23 2 47 4Q43 22 25 21M20 29Q1 30 2 9Q19 11 20 29"/><path fill="#99b752" d="M20 36Q31 21 45 32Q31 42 20 36"/><path d="M12 46Q16 29 36 13M18 32L10 20" stroke="#678343" stroke-width="2" fill="none"/></svg>{% if posts %}最近文章{% else %}探索主题{% endif %}</h2>
+  {% if featured %}<div class="picks">{% for item in featured %}<a href="{% url 'detail' item.pk %}">精选　{{ item.title }}</a>{% endfor %}</div>{% endif %}
+  {% for post in posts %}
+    <a class="row" href="{% url 'detail' post.pk %}">
+      {% include "blogs/cover.html" %}
+      <strong>{{ post.title }}<small>{% if post.category %}{{ post.get_category_display }} · {% endif %}{{ post.views }} 次阅读 · {{ post.minutes }} 分钟</small><span class="brief">{{ post.excerpt|truncatechars:50 }}</span></strong>
+      <time datetime="{{ post.date_added|date:'c' }}">{{ post.date_added|date:"Y.m.d" }}</time>
+    </a>
+  {% empty %}
+    <div class="starter">
+      <a href="{% url 'archive' %}?category=papers"><span class="cover robot"></span><strong>论文分享</strong></a>
+      <a href="{% url 'archive' %}?category=projects"><span class="cover box"></span><strong>项目实践</strong></a>
+      <a href="{% url 'archive' %}?category=life"><span class="cover cup"></span><strong>生活感悟</strong></a>
+    </div>
+    {% if user.is_authenticated %}<p class="empty"><a class="reset" href="{% url 'new' %}">写下第一篇文章</a></p>{% endif %}
+  {% endfor %}<a class="all-posts" href="{% url 'archive' %}">浏览全部分类 →</a>
+</section>
+{% endblock %}
+

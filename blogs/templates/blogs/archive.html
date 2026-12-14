@@ -1,0 +1,56 @@
+{% extends 'blogs/base.html' %}
+{% block title %}博客{% endblock %}
+{% block content %}
+<section class="sheet archive">
+  <h1>博客</h1>
+  <form class="search" action="{% url 'archive' %}" method="get">
+    {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+    {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
+    <input type="search" name="q" id="search" aria-label="搜索文章" placeholder="搜索标题、正文或标签" maxlength="150" value="{{ query }}">
+    <select name="sort" aria-label="排序方式">
+      <option value="newest">最新在前</option>
+      <option value="oldest" {% if oldest %}selected{% endif %}>最早在前</option>
+    </select>
+    <button class="button">搜索</button>
+  </form>
+  <div class="categories" role="group" aria-label="文章分类">
+    <a href="{% querystring page=None category=None %}" {% if not category %}aria-current="true"{% endif %}>全部</a>
+    {% for key, label in categories %}
+      <a href="{% querystring page=None category=key %}" {% if category == key %}aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </div>
+  <div class="summary">
+    {% if tag %}<a class="tag" href="{% querystring page=None tag=None %}" aria-label="移除标签 {{ tag }}">#{{ tag }} ×</a>{% endif %}
+    <span>共 {{ posts.paginator.count }} 篇</span>
+    {% if query or category or tag or oldest %}<a class="reset" href="{% url 'archive' %}">清除筛选</a>{% endif %}
+  </div>
+  {% for post in posts %}
+    <article class="entry">
+      <a class="thumb" href="{% url 'detail' post.pk %}" tabindex="-1" aria-hidden="true">{% include "blogs/cover.html" %}</a>
+      <div>
+        <div class="byline">
+          {% if post.category %}<a href="{% querystring page=None category=post.category %}">{{ post.get_category_display }}</a>{% endif %}
+          <time datetime="{{ post.date_added|date:'c' }}">{{ post.date_added|date:"Y.m.d" }}</time><span>{{ post.views }} 次阅读</span>
+        </div>
+        <h2><a href="{% url 'detail' post.pk %}">{{ post.title }}</a></h2>
+        {% if post.excerpt %}<p class="excerpt">{{ post.excerpt }}</p>{% endif %}
+        {% for name in post.tag_list %}<a class="tag" href="{% querystring page=None tag=name %}">#{{ name }}</a>{% endfor %}
+      </div>
+    </article>
+  {% empty %}
+    <div class="blank">
+      {% if query or tag or category %}
+        <h2>没有符合条件的文章</h2><a class="reset" href="{% url 'archive' %}">查看全部文章</a>
+      {% else %}
+        <h2>还没有文章</h2>
+        {% if user.is_authenticated %}<a class="button" href="{% url 'new' %}">写下第一篇</a>{% else %}<a class="reset" href="{% url 'about' %}">认识博主 →</a>{% endif %}
+      {% endif %}
+    </div>
+  {% endfor %}
+  {% if posts.has_other_pages %}<div class="pager">
+    {% if posts.has_previous %}<a href="{% querystring page=posts.previous_page_number %}">上一页</a>{% endif %}
+    <span>{{ posts.number }} / {{ posts.paginator.num_pages }}</span>
+    {% if posts.has_next %}<a href="{% querystring page=posts.next_page_number %}">下一页</a>{% endif %}
+  </div>{% endif %}
+</section>
+{% endblock %}

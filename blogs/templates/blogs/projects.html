@@ -1,0 +1,21 @@
+{% extends 'blogs/base.html' %}
+{% block title %}项目展示{% endblock %}
+{% block content %}
+<section class="portfolio" aria-labelledby="projects-title">
+  <h1 id="projects-title">项目展示</h1>
+  {% for project in projects %}
+  <article class="project" id="project-{{ project.pk }}">
+    <div class="project-heading">
+      <h2>{{ project.name }} <span lang="en">{{ project.english }}</span></h2>
+      <a class="button" href="{{ project.url }}" target="_blank" rel="noopener noreferrer">访问项目 <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="project-lead">{{ project.summary }}</p>
+    <ol class="project-features">
+      {% for title, description in project.rows %}
+        <li><h3>{{ title }}</h3><p>{{ description }}</p></li>
+      {% endfor %}
+    </ol>
+  </article>
+  {% empty %}<p>暂无展示项目。</p>{% endfor %}
+</section>
+{% endblock %}

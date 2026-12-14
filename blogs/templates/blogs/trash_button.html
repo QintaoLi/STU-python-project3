@@ -1,0 +1,3 @@
+<form class="owner-delete" action="{% url 'trash' post.pk %}" method="post" data-confirm="将《{{ post.title }}》移至回收站？可在「我的文章」恢复。">
+  {% csrf_token %}<button type="submit">删除文章</button>
+</form>

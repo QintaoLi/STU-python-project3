@@ -1,0 +1,10 @@
+{% extends 'blogs/base.html' %}
+{% block title %}无权编辑{% endblock %}
+{% block content %}
+<section class="sheet">
+  <p class="error">403 · 无权编辑</p>
+  <h1>只有作者可以修改这篇文章</h1>
+  <p>《{{ post.title }}》的作者是 <b>{{ post.owner.username }}</b>，你当前登录的账号是 <b>{{ user.username }}</b>。文章内容未更改。</p>
+  <a class="button" href="{% url 'detail' post.pk %}">返回文章</a>
+</section>
+{% endblock %}

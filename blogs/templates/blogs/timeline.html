@@ -1,0 +1,29 @@
+{% extends 'blogs/base.html' %}
+{% block title %}成长轨迹{% endblock %}
+{% block content %}
+<section class="sheet trail">
+  <div class="trail-hero">
+    <h1>成长轨迹</h1>
+    <p>从荔园出发，记下每一次尝试。</p>
+  </div>
+  {% if user.is_superuser %}<a class="reset" href="{% url 'panel' 'events' %}">管理成长轨迹</a>{% endif %}
+  {% for entry in entries %}
+    {% ifchanged entry.year %}<h2>{{ entry.year|stringformat:"d" }} 年</h2>{% endifchanged %}
+    {% if entry.event %}
+      <section class="step milestone">
+        {% if entry.month %}<span class="stamp">{{ entry.month }} 月</span>{% endif %}
+        <div class="event-info">
+          <h3>{{ entry.event.title }}</h3>
+          {% if entry.event.description %}<p>{{ entry.event.description }}</p>{% endif %}
+        </div>
+        {% if user.is_superuser %}<a class="quiet" href="{% url 'panel' 'events' %}?edit={{ entry.event.pk }}">编辑</a>{% endif %}
+      </section>
+    {% else %}
+      <a class="step" href="{% url 'detail' entry.post.pk %}">
+        <time class="stamp">{{ entry.post.date_added|date:"m.d" }}</time>
+        <div><h3>{{ entry.post.title }}</h3><small>{{ entry.post.get_category_display }}</small></div>
+      </a>
+    {% endif %}
+  {% empty %}<p>这里还没有记录。</p>{% endfor %}
+</section>
+{% endblock %}

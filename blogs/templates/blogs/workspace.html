@@ -1,0 +1,40 @@
+{% extends 'blogs/base.html' %}
+{% block title %}我的文章{% endblock %}
+{% block content %}
+<section class="sheet">
+  <h1>我的文章</h1>
+  {% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+  {% if autosaves %}
+  <h2>自动保存</h2>
+  <p class="sync-info">这些文字副本仅自己可见。上传图片后请手动保存草稿。</p>
+  {% for draft in autosaves %}
+    <div class="sync-row">
+      <a href="{% if draft.post_id %}{% url 'edit' draft.post_id %}{% else %}{% url 'new' %}{% endif %}?resume={{ draft.token }}">
+        <strong>{{ draft.data.title|default:"未命名文章" }}</strong>
+        <small>{{ draft.updated|date:"m.d H:i" }} · {% if draft.post_id %}未提交的修改{% else %}新文章{% endif %} · 继续写作</small>
+      </a>
+      <form method="post" action="{% url 'discard_draft' draft.token %}" data-confirm="删除这个自动保存的文字副本？原文不受影响。">{% csrf_token %}<button class="quiet">删除副本</button></form>
+    </div>
+  {% endfor %}
+  {% endif %}
+  <h2>草稿</h2>
+  {% for post in drafts %}<div class="owned-row"><a href="{% url 'detail' post.pk %}" class="row"><strong>{{ post.title }}</strong><time>{{ post.date_added|date:"Y.m.d" }}</time></a>{% include 'blogs/trash_button.html' with post=post %}</div>
+  {% empty %}<p>暂无草稿。</p>{% endfor %}
+  {% if scheduled %}<h2>定时发布</h2>
+  {% for item in scheduled %}<div class="owned-row"><a class="row" href="{% url 'detail' item.pk %}"><strong>{{ item.title }}</strong>{{ item.publish_at|date:"Y.m.d H:i" }}</a>{% include 'blogs/trash_button.html' with post=item %}</div>
+  {% endfor %}{% endif %}
+  <h2>已发布</h2>
+  {% for post in published %}<div class="owned-row"><a href="{% url 'detail' post.pk %}" class="row"><strong>{{ post.title }}</strong><time>{{ post.date_added|date:"Y.m.d" }}</time></a>{% include 'blogs/trash_button.html' with post=post %}</div>
+  {% empty %}<p>暂未发布文章。</p>{% endfor %}
+  <h2 id="saved">我的收藏</h2>
+  {% for post in favorites %}
+    <a href="{% url 'detail' post.pk %}" class="row"><strong>{{ post.title }}</strong><time>{{ post.date_added|date:"Y.m.d" }}</time></a>
+  {% empty %}<p>还没有收藏文章。</p>{% endfor %}
+  <h2>回收站</h2>
+  {% for post in trash %}
+    <form class="restore" action="{% url 'restore' post.pk %}" method="post">
+      {% csrf_token %}<strong>{{ post.title }}</strong><button class="quiet">恢复{% if post.is_draft %}草稿{% else %}并公开{% endif %}</button>
+    </form>
+  {% empty %}<p>回收站为空。</p>{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'blogs/base.html' %}
+{% block title %}关于本人{% endblock %}
+{% block content %}
+<article class="profile">
+  <div class="profile-heading">
+    <h1>你好，我是{{ site.name }}</h1>
+    <p>深圳大学人工智能学院<br>人工智能专业 · 2025 级本科生</p>
+  </div>
+  <div class="profile-body">
+    <div class="profile-note">
+      <p>{{ site.bio|linebreaksbr }}</p>
+      <p>平时我喜欢读论文、写算法、参加竞赛，也喜欢和同学一起把想法做成可以使用的作品。在这里，我会分享读过的论文、做过的项目和生活感悟。</p>
+    </div>
+
+    <section>
+      <h2>研究兴趣</h2>
+      <dl class="interests">
+        <div>
+          <dt>具身智能</dt>
+          <dd>探索智能体如何感知环境，并根据行动的反馈调整下一步决策。</dd>
+        </div>
+        <div>
+          <dt>视觉与空间感知</dt>
+          <dd>研究机器人如何从图像中识别物体，理解物体之间的三维空间关系。</dd>
+        </div>
+        <div>
+          <dt>视觉-语言-动作模型（VLA）</dt>
+          <dd>关注模型如何结合视觉信息和语言指令，表示并生成机器人动作。</dd>
+        </div>
+        <div>
+          <dt>机器人学习</dt>
+          <dd>关注模型训练、算法实现，以及如何通过实验评估机器人完成任务的表现。</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section>
+      <h2>竞赛与荣誉</h2>
+      <dl class="awards">
+        {% for event in honors %}<div><dt>{{ event.title }}</dt><dd>{{ event.description }}</dd></div>{% endfor %}
+      </dl>
+    </section>
+
+    <section>
+      <h2>技术与技能</h2>
+      <dl class="skills">
+        <div><dt>编程语言</dt><dd>C / C++、Python</dd></div>
+        <div><dt>算法基础</dt><dd>数据结构、图论、基础算法</dd></div>
+        <div><dt>深度学习</dt><dd>PyTorch 基础、CNN、Transformer</dd></div>
+        <div><dt>开发实践</dt><dd>Django、SQLite、Linux、Git</dd></div>
+      </dl>
+    </section>
+
+    <section>
+      <h2>联系我</h2>
+      <p>欢迎来信交流人工智能、机器人、算法竞赛，或分享你正在做的有趣项目。</p>
+      <a class="profile-link" href="mailto:{{ site.email }}">{{ site.email }}</a>
+    </section>
+  </div>
+</article>
+{% endblock %}
+

@@ -1,0 +1,92 @@
+{% extends 'blogs/base.html' %}
+{% load static %}
+{% block title %}{% if post %}编辑文章{% else %}写文章{% endif %}{% endblock %}
+{% block assets %}
+  <link rel="stylesheet" href="{% static 'blogs/katex/katex.min.css' %}">
+  <script src="{% static 'blogs/katex/katex.min.js' %}" defer></script>
+  <script src="{% static 'blogs/editor.js' %}?v=32" defer></script>
+{% endblock %}
+{% block content %}
+<section class="sheet desk">
+  <h1>{% if post %}编辑文章{% else %}写文章{% endif %}</h1>
+  <form method="post" enctype="multipart/form-data" class="editor" data-sync="{% url 'sync_draft' %}" data-user="{{ user.pk }}" data-preview="{% url 'preview' %}" data-post="{{ post.pk|default:'' }}">
+    {% csrf_token %}
+    <input type="hidden" name="draft_token" value="{{ draft_token }}">
+    <input type="hidden" name="draft_version" value="{{ draft_version }}">
+    {% if resuming %}<p class="notice">已恢复服务器上的文字。请重新选择尚未上传的图片，保存前检查正文。</p>{% endif %}
+    {{ form.non_field_errors }}
+    {{ gallery.non_field_errors }}
+    {% if form.errors or gallery.errors %}<p class="error">请检查表单。如果刚刚上传了图片，请重新选择文件。</p>{% endif %}
+    <small id="import-result" role="status"></small>
+    <div class="headline">
+      <div>{{ form.title.label_tag }}{{ form.title.errors }}{{ form.title }}</div>
+      <div>{{ form.category.label_tag }}{{ form.category.errors }}{{ form.category }}</div>
+      <div>{{ form.tags.label_tag }}{{ form.tags.errors }}{{ form.tags }}</div>
+    </div>
+    <div class="ed-options">
+      <button type="button" id="import">导入 Markdown / ZIP</button><input type="file" hidden data-unpack="{% url 'unpack' %}" accept=".md,.markdown,.txt,.zip" id="mdfile">
+      <button type="button" id="focus">专注写作</button>
+      {% if versions %}<select id="history" aria-label="加载旧版本"><option value="">历史版本</option>
+      {% for v in versions %}<option value="{{ forloop.counter0 }}">{{ v.created|date:"Y.m.d H:i:s" }} 前 · {{ v.data.title|truncatechars:16 }}</option>{% endfor %}</select>{{ versions|json_script:"versions" }}{% endif %}
+      <span id="autosave" role="status"></span><button type="button" id="recover" hidden>恢复本地草稿</button>
+    </div>
+    <div class="editor-top">
+      <label for="id_text">正文 <small>Markdown</small></label>
+      <div class="modes" role="group" aria-label="编辑模式">
+        <button type="button" data-mode="write">编辑</button>
+        <button type="button" data-mode="split">分屏</button>
+        <button type="button" data-mode="read">预览</button>
+      </div>
+    </div>
+    {{ form.text.errors }}
+    <div class="composer">
+      <div class="source">
+        <div class="toolbar" role="group" aria-label="Markdown 快捷工具">
+          <button type="button" data-tool="heading" title="二级标题">标题</button>
+          <button type="button" data-tool="bold" title="加粗 (Ctrl+B)"><b>加粗</b></button>
+          <button type="button" data-tool="list">列表</button>
+          <button type="button" data-tool="quote">引用</button>
+          <button type="button" data-tool="link">链接</button>
+          <button type="button" data-tool="code">代码</button>
+          <button type="button" data-tool="math">公式</button>
+          <button type="button" data-tool="photo">插图</button>
+        </div>
+        {{ form.text }}
+      </div>
+      <div class="preview-pane" hidden>
+        <div class="preview-heading">阅读预览 <small role="status" id="preview-status"></small></div>
+        <div class="prose" id="preview-body"></div>
+      </div>
+    </div>
+    <div class="editor-bottom"><small>带图文章可将一篇 MD 和图片文件夹一起压缩为 ZIP 导入</small><small id="word-count"></small></div>
+    <details class="uploads" {% if post.cover_image or post.illustration or gallery.existing or form.cover_image.errors or form.illustration.errors or gallery.errors %}open{% endif %}>
+      <summary>封面与正文配图</summary>
+      <div class="pair">
+        <div>{{ form.cover_image.label_tag }}{{ form.cover_image.errors }}{{ form.cover_image }}</div>
+        <div>
+          <label for="photos">正文配图（可多选）</label>
+          <input type="file" accept="image/*" name="photos" multiple id="photos">
+        </div>
+      </div>
+      {% if post.illustration or form.illustration.errors %}<p>原有配图 {{ form.illustration.errors }}{{ form.illustration }}</p>{% endif %}
+      <small>最多 12 张，每张不超过 5 MB。点击缩略图插入光标位置，未插入的图片显示在文末。</small>
+      <div id="gallery">
+        {% for photo in gallery.existing.values %}
+          <div class="photo" data-key="{{ photo.key }}">
+            <button type="button" class="place" title="插入正文"><img src="{{ photo.file.url }}" alt="配图 {{ forloop.counter }}"></button>
+            <label><input type="checkbox" name="remove_photo" value="{{ photo.key }}"> 移除</label>
+          </div>
+        {% endfor %}
+      </div>
+      <span class="error" role="status" id="upload-status"></span>
+    </details>
+    <details {% if form.schedule.errors or form.schedule.value or post.scheduled %}open{% endif %}><summary>定时发布</summary>
+    {{ form.schedule.label_tag }}{{ form.schedule.errors }}{{ form.schedule }}<small>留空即刻发布。定时发布前仅作者可见。</small></details>
+    <div class="actions">
+      <button class="button" name="action" value="publish">{% if post and not post.is_draft %}保存修改{% else %}发布文章{% endif %}</button>
+      <button class="quiet" name="action" value="draft">{% if post and not post.is_draft %}转为私密草稿{% else %}保存草稿{% endif %}</button>
+      <a href="{% if post %}{% url 'detail' post.pk %}{% else %}{% url 'home' %}{% endif %}">取消</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

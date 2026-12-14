@@ -1,0 +1,67 @@
+{% extends 'blogs/base.html' %}
+{% block title %}{{ title }} · 管理中心{% endblock %}
+{% block content %}
+<div class="studio">
+  <aside>
+    <h2>管理中心</h2>
+    <div class="sections">
+      {% for key,label in sections.items %}<a href="{% url 'panel' key %}" {% if section == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+    </div>
+    <a href="{% url 'admin:index' %}" class="admin-link">Django 后台 ↗</a>
+  </aside>
+  <section class="workbench">
+    <div class="split"><h1>{{ title }}</h1><a href="{% url 'new' %}" class="button">写文章</a></div>
+    {% for message in messages %}<p class="notice">{{ message }}</p>{% endfor %}
+    {% if section == "overview" %}
+      <dl class="metrics">{% for label,value in stats.items %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+      <div class="chart">
+        <div class="split"><h2>访问趋势</h2><div class="ranges"><a href="?days=7" {% if days == 7 %}aria-current="true"{% endif %}>7 天</a><a href="?days=30" {% if days == 30 %}aria-current="true"{% endif %}>30 天</a></div></div>
+        <p>近 {{ days }} 天共 {{ hits }} 次页面访问，不计管理员浏览。</p>
+        <div class="bars">{% for d in series %}<div title="{{ d.date|date:'m.d' }}　访问 {{ d.hits }} 次，阅读 {{ d.reads }} 次"><i style="height:{% widthratio d.hits peak 100 %}%"></i>{% if days == 7 %}<b>{{ d.hits }}</b>{% endif %}</div>{% endfor %}</div>
+        <div class="dates">{% for d in series %}{% if days == 7 or forloop.first or forloop.last %}<small>{{ d.date|date:'m.d' }}</small>{% endif %}{% endfor %}</div>
+      </div>
+      <div class="split"><h2>最近发布</h2><a href="{% url 'panel' 'posts' %}">全部文章 →</a></div>
+      {% for p in recent %}<a class="record" href="{% url 'detail' p.pk %}">{{ p.title }}<small>{{ p.views }} 次阅读</small></a>{% empty %}<p>还没有公开文章。</p>{% endfor %}
+    {% elif form %}
+      {% if section == 'events' %}<p>成长轨迹当前展示 {{ site.year }} 年的内容。勾选同步后，这条记录也会出现在「关于本人」。</p>{% endif %}
+      {% if section != 'settings' %}
+        {% for item in items %}<div class="record"><span>{% if item.title %}{{ item.year }} · {{ item.title }}{% else %}{{ item.name }}{% endif %}</span>
+        <a href="?edit={{ item.pk }}#manage">编辑</a>
+        <form method="post" data-confirm="确定删除这条记录吗？">{% csrf_token %}<input type="hidden" name="id" value="{{ item.pk }}"><button name="action" value="delete" class="quiet">删除</button></form></div>{% endfor %}
+        <h2 id="manage">{% if current %}编辑记录　<a class="reset" href="?">取消编辑</a>{% else %}新增记录{% endif %}</h2>
+      {% endif %}
+      <form class="settings" method="post">{% csrf_token %}{{ form.as_p }}
+        <input type="hidden" name="id" value="{{ current.pk|default:'' }}">
+        <button class="button" name="action" value="save">保存修改</button>
+      </form>
+    {% elif section == 'posts' %}
+      <form class="search"><input name="q" placeholder="搜索标题或作者" value="{{ query }}"><button class="button">搜索</button></form>
+      <form method="post" id="batch">{% csrf_token %}<select name="category" aria-label="批量分类" required><option value="">选择分类</option>{% for key,label in categories %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select><button class="quiet" name="action" value="category">更新选中的本人文章</button></form>
+      {% for item in items %}<div class="record">{% if item.owner == user %}<input type="checkbox" name="selected" value="{{ item.pk }}" form="batch" aria-label="选择文章">{% endif %}
+        <span><a href="{% url 'detail' item.pk %}">{{ item.title }}</a><small>{{ item.owner }} · {{ item.get_category_display|default:'未分类' }}</small></span>
+        {% if item.owner == user %}<a href="{% url 'edit' item.pk %}">编辑</a>{% endif %}
+        <form method="post">{% csrf_token %}<input type="hidden" name="id" value="{{ item.pk }}">
+          {% if item.pinned %}<button class="quiet" name="action" value="unpin">取消置顶</button>{% else %}<button class="quiet" name="action" value="pin">置顶</button>{% endif %}</form>
+      </div>{% empty %}<p>暂无匹配文章。</p>{% endfor %}
+    {% elif section == 'users' %}
+      <a href="{% url 'admin:auth_user_add' %}" class="reset">添加用户 ↗</a>
+      {% for item in items %}<div class="record"><span>{{ item.username }} · {% if item.is_superuser %}管理员{% elif item.is_staff %}工作人员{% else %}普通用户{% endif %}</span>
+        <a href="{% url 'admin:auth_user_change' item.pk %}">权限设置</a>
+        {% if not item.is_staff and not item.is_superuser %}<form method="post" data-confirm="确认修改此用户的登录状态？">{% csrf_token %}<input type="hidden" name="id" value="{{ item.pk }}">{% if item.is_active %}<button class="quiet" name="action" value="disable">停用</button>{% else %}<button class="quiet" name="action" value="enable">启用</button>{% endif %}</form>{% endif %}
+      </div>{% endfor %}
+    {% elif section == 'comments' %}
+      {% for item in items %}<div class="record"><span>{{ item.text }}<small>{{ item.author }} · {{ item.post.title }}</small></span>
+        <a href="{% url 'detail' item.post_id %}?reply=1#comment-{{ item.pk }}">去回复</a>
+        <form method="post" data-confirm="确定删除评论吗？">{% csrf_token %}<input type="hidden" name="id" value="{{ item.pk }}"><button class="quiet" name="action" value="delete">删除</button></form>
+      </div>{% empty %}<p>暂无公开评论。</p>{% endfor %}
+    {% elif section == 'media' %}
+      <h2>公开文章图片</h2>
+      <div class="gallery">{% for p in covers %}<a href="{% url 'detail' p.pk %}"><img src="{{ p.cover_image.url }}" alt="封面">{{ p.title }}</a>{% endfor %}
+      {% for pic in photos %}<a href="{% url 'detail' pic.post_id %}"><img src="{{ pic.file.url }}" alt="插图">{{ pic.post.title }}</a>{% endfor %}</div>
+      <h2>未引用文件</h2><p>归档只移动文件，保留在 media/unused 目录。草稿和回收站中的图片也会检查。</p>
+      {% for filename in items %}<form method="post" class="record">{% csrf_token %}<span>{{ filename }}</span><input type="hidden" name="filename" value="{{ filename }}"><button name="action" value="archive" class="quiet">归档</button></form>{% empty %}<p>暂无未引用文件。</p>{% endfor %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+

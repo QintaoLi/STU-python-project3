@@ -1,0 +1,41 @@
+{% extends 'blogs/base.html' %}
+{% load static %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block assets %}
+  <link rel="stylesheet" href="{% static 'blogs/katex/katex.min.css' %}">
+  <script src="{% static 'blogs/katex/katex.min.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="progress" aria-hidden="true"></div>
+<article class="sheet paper" data-id="{{ post.pk }}" data-clean="{{ saved_editor }}" data-token="{{ saved_token }}" data-user="{{ user.pk }}">
+  <a class="back" href="{% if not post.public %}{% url 'workspace' %}{% else %}{% url 'archive' %}{% endif %}">← {% if not post.public %}我的文章{% else %}全部文章{% endif %}</a>
+  {% for message in messages %}<p class="{% if message.tags == 'error' %}error{% else %}notice{% endif %}" role="status">{{ message }}</p>{% endfor %}
+  <h1>{{ post.title }}</h1>
+  <div class="meta">
+    {% if not post.public %}<strong>{% if post.scheduled %}定时发布{% else %}私密草稿{% endif %}</strong>{% endif %}
+    <span>作者 {{ post.owner.username }}</span>
+    <time datetime="{{ post.date_added|date:'c' }}">{{ post.date_added|date:"Y.m.d H:i" }}</time>
+    {% if post.public %}<span>{{ post.views }} 次阅读</span>{% endif %}
+    {% if post.category %}<a class="category" href="{% url 'archive' %}?category={{ post.category }}">{{ post.get_category_display }}</a>{% endif %}
+    {% if user == post.owner %}<a class="button" href="{% url 'edit' post.pk %}">编辑文章</a>{% include 'blogs/trash_button.html' %}{% endif %}
+  </div>
+  <div class="reading-info">{{ post.words }} 字 · 约 {{ post.minutes }} 分钟
+    {% if not post.is_draft %} · 发布 {{ post.publish_at|date:"Y.m.d H:i" }}{% endif %}
+    {% if post.versions.exists %} · 更新 {{ post.updated|date:"Y.m.d H:i" }}{% endif %}
+    {% if user == post.owner %} · <a href="{% url 'markdown_file' post.pk %}">导出 Markdown</a>{% endif %}
+  </div>
+  {% for tag in post.tag_list %}<a class="tag" href="{% url 'archive' %}?tag={{ tag|urlencode }}">#{{ tag }}</a>{% endfor %}
+  {% if post.cover_image %}<img class="banner" src="{{ post.cover_image.url }}" alt="">{% endif %}
+  <details class="toc" hidden open><summary>文章目录</summary><ol></ol></details>
+  <div class="prose">{{ body }}</div>
+  <dialog id="zoom"><button type="button" aria-label="关闭">×</button><img alt=""></dialog>
+  {% if post.public %}
+    <div class="pager">{% if older %}<a href="{% url 'detail' older.pk %}">← 上一篇 · {{ older.title }}</a>{% endif %}{% if newer %}<a href="{% url 'detail' newer.pk %}">下一篇 · {{ newer.title }} →</a>{% endif %}</div>
+    {% if related %}<h2>相关阅读</h2>{% for item in related %}<a class="row" href="{% url 'detail' item.pk %}">{{ item.title }}</a>{% endfor %}{% endif %}
+  {% endif %}
+  {% if post.public %}{% include 'blogs/responses.html' %}{% endif %}
+  {% if user == post.owner %}
+    <div class="remove">{% include 'blogs/trash_button.html' %}</div>
+  {% endif %}
+</article>
+{% endblock %}

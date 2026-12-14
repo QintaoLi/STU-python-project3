@@ -1,0 +1,60 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="{% if post.public %}{{ post.excerpt|default:post.title }}{% else %}{{ site.name }}的成长纪行，记录在深圳大学的学习、研究和校园见闻。{% endif %}">
+  {% if request.resolver_match.url_name in 'dashboard panel workspace edit new login' or post and not post.public %}<meta name="robots" content="noindex,nofollow">{% elif request.resolver_match.url_name == "archive" and request.GET %}<meta name="robots" content="noindex,follow">{% elif canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
+  <title>{% block title %}首页{% endblock %} · 成长纪行</title>
+  <link rel="icon" href="{% static 'blogs/lychee.svg' %}">
+  <script>try {document.documentElement.dataset.theme = localStorage.getItem('theme') || 'light'} catch {}</script>
+  <link rel="stylesheet" href="{% static 'blogs/site.css' %}">
+  <link rel="stylesheet" href="{% static 'blogs/journal.css' %}">
+  <link rel="stylesheet" href="{% static 'blogs/reading.css' %}">
+  <link rel="stylesheet" href="{% static 'blogs/studio.css' %}?v=32">
+  <script src="{% static 'blogs/reading.js' %}?v=32" defer></script>
+  {% block assets %}{% endblock %}
+  <script src="{% static 'blogs/journal.js' %}" defer data-mermaid="{% static 'blogs/mermaid/mermaid.min.js' %}"></script>
+  <script src="{% static 'blogs/interaction.js' %}" defer></script>
+</head>
+<body id="top">
+<header>
+  <div class="bar">
+    <a href="{% url 'home' %}" class="brand"><img src="{% static 'blogs/lychee.svg' %}" alt="">成长纪行</a>
+    {% with page=request.resolver_match.url_name %}
+    <nav aria-label="主导航">
+      <a href="{% url 'home' %}" {% if page == 'home' %}aria-current="page"{% endif %}>首页</a>
+      <a href="{% url 'archive' %}" {% if page == 'archive' %}aria-current="page"{% endif %}>博客</a>
+      <a href="{% url 'projects' %}" {% if page == 'projects' %}aria-current="page"{% endif %}>项目展示</a>
+      <a href="{% url 'timeline' %}" {% if page == 'timeline' %}aria-current="page"{% endif %}>成长轨迹</a>
+      <a href="{% url 'about' %}" {% if page == 'about' %}aria-current="page"{% endif %}>关于本人</a>
+    </nav>
+    <div class="tools">
+      <a class="icon" href="{% url 'archive' %}#search" aria-label="搜索文章" title="搜索文章">
+        <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      </a>
+      <button class="icon theme" type="button" aria-label="切换深色模式" title="切换深色模式">
+        <svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3 9 9 0 1 0 21 13Z"/></svg>
+      </button>
+      {% if user.is_authenticated %}
+        {% if user.is_superuser %}<a class="panel-link" aria-label="管理中心" href="{% url 'dashboard' %}">管理中心</a>{% endif %}
+        <a href="{% url 'workspace' %}" class="mine" title="{{ user.username }}">我的文章</a>
+        <a class="button" href="{% url 'new' %}">写文章</a>
+        <form method="post" action="{% url 'logout' %}" class="account">
+          {% csrf_token %}<button class="quiet" title="退出 {{ user.username }}">退出</button>
+        </form>
+      {% else %}
+        <a class="button" href="{% url 'login' %}">登录</a>
+      {% endif %}
+    </div>
+    {% endwith %}
+  </div>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+<a class="back-top" href="#top" aria-label="返回顶部" title="返回顶部" hidden>↑</a>
+<footer>© {% now "Y" %} {{ site.name }} · 成长纪行</footer>
+</body>
+</html>
